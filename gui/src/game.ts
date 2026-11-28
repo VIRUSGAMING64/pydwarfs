@@ -30,16 +30,19 @@ export default class Game {
     }
     for (var i = 0; i < mapa.length; i++) {
       for (var j = 0; j < mapa[0].length; j++) {
-        if (mapa[i][j].Char == "#") {
+        this.grid.Fill(j, i, "green");
+        const sprite = this.GetSprite(mapa[i][j].Name);
+        if (sprite?.complete && sprite.naturalWidth > 0) {
+          this.grid.DrawSprite(j, i, sprite);
+        } else {
           this.grid.Fill(j, i, "white");
-        } else if (mapa[i][j].Char == "*") {
-          this.grid.Fill(j, i, "blue");
-        } else if (mapa[i][j].Char == ".") {
-          this.grid.Fill(j, i, "green");
         }
       }
     }
     for (let i = 0; i < creatures.length; i++) {
+      if (creatures[i] == null) {
+        continue;
+      }
       const cr = creatures[i];
       let x = cr.memory.x.value;
       let y = cr.memory.y.value;

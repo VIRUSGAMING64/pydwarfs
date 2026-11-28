@@ -86,6 +86,12 @@ class Lexer:
                     line_tokens.append(t[0])
             else:
                 line_tokens.append(line)
+
+        for i,litoks in enumerate(line_tokens):
+            if litoks.value == "#":
+                del line_tokens[i : ]
+                break
+            
         for t in line_tokens:
             if t.type == NIL:
                 raise SintaxisException(f"Sintax error with token [{t.value}]")
@@ -131,9 +137,7 @@ class Lexer:
         t_line = self.str2Token(line)
         t_line.line = p
 
-        for i,litoks in enumerate(t_line.subtokens):
-            if litoks.value == "#":
-                del t_line.subtokens[i : ]
+
 
         for j in range(len(t_line.subtokens)):
             t_line.subtokens[j].line = p

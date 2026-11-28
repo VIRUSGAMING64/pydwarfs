@@ -21,3 +21,4 @@ report.pdf
 implementation.md
 .github/
 .pytest_cache/
+game.json

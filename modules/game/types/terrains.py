@@ -32,3 +32,9 @@ class GameTerrain(GameJson):
 
     def copy(self):
         return GameTerrain(self.Char, self.Name, self.Count, self.Regen)
+
+    def Regenerate(self):
+        if self.Count < self.Max:
+            self.Count += self.Regen
+        if self.Count > self.Max:
+            self.Count = self.Max

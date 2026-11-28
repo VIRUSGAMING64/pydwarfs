@@ -25,6 +25,7 @@ def TestServerCom():
     g.LoadTerrains()
     g.LoadMaps()
     g.LoadCreatures()
+    open("game.json","w").write(json.dumps(g.__dict__(),indent="   "))
     GenericBuiltinFunctions.game = g
     wser = WebSockServer(g)
     print("websockets starteds")

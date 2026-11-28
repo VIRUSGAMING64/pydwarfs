@@ -29,3 +29,6 @@ class GameObject(GameJson):
         cp = GameObject(self.Name, self.Char, self.Max)
         cp.Count = self.Count
         return cp
+    
+    def Regenerate(self):
+        pass

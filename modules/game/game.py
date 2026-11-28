@@ -79,7 +79,6 @@ class Game(Roar):
         try:
             data = os.listdir(self.t_path)
         except Exception as e:
-            print(e)
             return
         for pth in data:
             if not pth.endswith(".te"):
@@ -121,14 +120,18 @@ class Game(Roar):
             with open(pth, "rb") as file:
                 buff = file.read()
                 base = GameBaseMap()
+                print("Loading map: ", pth)
                 if base.Initialize(buff):
                     mapa = base.ToMap(self.Objects, self.Terrains)
                     if not isinstance(mapa, GameMap):
                         print(mapa)
+                        print("Error: Invalid map", "mapa is not a GameMap instance")
                         raise Exception("error aqui")
                         #! reportar error del mapa
-                        
+
                     self.Maps.append(mapa)
+                else:
+                    print("Error: Invalid map", pth)
 
     def LoadCreatures(self):
         try:
@@ -147,7 +150,7 @@ class Game(Roar):
                     self.Creatures.append(base)
                 except Exception as e:
                     print(f"Error loading creature [{e}] in {pth}")
-                    raise e
+                    
 
     def GetPerseption(self, c: Interpreter, roars=None):
         minAdis = GREATER #* no creo q vayan hacer un mapa tan grande
@@ -162,15 +165,24 @@ class Game(Roar):
         curry = c.query("y").value
         allys = 0
         enemis = 0
+        total_A = 0
+        total_E  = 0
 
         for cre in self.RunningCreatures:
             if c.memory.id == cre.memory.id:
                 continue
             x=cre.query("x").value
             y=cre.query("y").value
+           
             dis = p2dist(x,y,currx, curry)
+            if cre.Faction().value == c.Faction().value:
+                total_A += 1
+            else:
+                total_E += 1
+
             if dis > c.Vision().value:
                 continue
+
             if cre.Faction().value == c.Faction().value:
                 allys += 1
                 if dis == 0:
@@ -181,6 +193,7 @@ class Game(Roar):
                     ally = parsedirection(y,curry)
             else:
                 enemis += 1 
+
                 if dis < minEdis:
                     minEdis = dis
                     Ex = parsedirection(x,currx)
@@ -213,13 +226,25 @@ class Game(Roar):
         c.memory.alloc_const("ally_dist", Token(minAdis, NUMBER))
         c.memory.alloc_const("allies_near", Token(allys, NUMBER))
         c.memory.alloc_const("enemies_near", Token(enemis, NUMBER))
+        c.memory.alloc_const("total_allies", Token(allys, NUMBER))
+        c.memory.alloc_const("total_enemies", Token(enemis, NUMBER))
         self.Roars = []
+        
     def GetEntityAt(self,x,y):
         for it in self.RunningCreatures:
             t_x = it.memory.query("x").value
             t_y = it.memory.query("y").value
             if t_x == x and t_y == y:
                 return it
+        return None
+            
+    def GetObjectAt(self, x,y):
+        if not self.IsInsideMap(x, y):
+            return None
+        element = self.GetSelectedMap().Grid[y][x]
+        if isinstance(element, GameObject):
+            return element
+        return None
         
     def IsInsideMap(self, x, y):
         mapa = self.GetSelectedMap()
@@ -228,13 +253,6 @@ class Game(Roar):
         grid = mapa.Grid
         return 0 <= y < len(grid) and 0 <= x < len(grid[y])
 
-    def GetObjectAt(self, x,y):
-        if not self.IsInsideMap(x, y):
-            return None
-        element = self.GetSelectedMap().Grid[y][x]
-        if isinstance(element, GameObject):
-            return element
-        return None
 
     def Clean(self):
         NCreatures = []
@@ -256,6 +274,12 @@ class Game(Roar):
             self.GetPerseption(creature, roars)
             p|=creature.Step()
             creature.ReduceLifespan()
+            selmap = self.GetSelectedMap()
+            if selmap is not None:
+                for x in range(selmap.Width):
+                    for y in range(selmap.Height):
+                        if selmap.Grid[y][x]:
+                            selmap.Grid[y][x].Regenerate()
         self.Clean()
         return p
 
