@@ -15,7 +15,7 @@ class Parser:
         operations = []
         values = []
         unary = True
-
+        opcode = NORMAL
         for lineidx, elem in enumerate(toks):
             assert elem is not None
             if elem.type & FUNCCALL:
@@ -35,6 +35,7 @@ class Parser:
                 if len(expr) >= 1 and is_assignment:
                     a_value = self.EvalExpr(expr)[1]
                     elem.type |= a_value.type
+                    opcode |= ASIGNMENT
                     toks = toks[:lineidx+2] + [a_value]
                     break
 
@@ -87,7 +88,7 @@ class Parser:
         if len(values) < 1 or len(values) > 1 or len(operations)!=0:
             raise ExpresionException("Invalid expression")
             
-        return NORMAL,values[0]
+        return opcode,values[0]
 
     def process(self, nums, oper):
         try:

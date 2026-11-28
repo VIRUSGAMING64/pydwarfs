@@ -16,6 +16,7 @@ def TestServerCom():
     ser.AddEndpoint("/", routes.hola)
     ser.AddEndpoint("/<path>", routes.getfile)
     ser.AddEndpoint("/game", routes.getgame)
+    ser.AddEndpoint("/sprites/<filename>", routes.get_sprite)
     print("starting webpage...")
     Thread(target= ser.Run,daemon=True).start()
     print("starting websocks...")

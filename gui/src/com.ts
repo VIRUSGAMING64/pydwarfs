@@ -19,6 +19,7 @@ export default class Communication {
     ws: WebSocket;
     latest: string | null;
     pending: boolean;
+    queuedAdvances: number;
     logCursor: number;
 
     constructor(host: string) {
@@ -26,6 +27,7 @@ export default class Communication {
         this.ws.onclose = this.Closed;
         this.latest = null;
         this.pending = false;
+        this.queuedAdvances = 0;
         this.logCursor = 0;
         this.ws.onmessage = (e) => {
             this.latest = e.data;
@@ -38,6 +40,10 @@ export default class Communication {
                 // Non-frame responses use the legacy protocol.
             }
             this.pending = false;
+            if (this.queuedAdvances > 0) {
+                this.queuedAdvances -= 1;
+                this.Frame(true);
+            }
         };
     }
 
@@ -61,6 +67,10 @@ export default class Communication {
 
     Frame(advance = false) {
         if (this.pending) {
+            if (advance) {
+                this.queuedAdvances += 1;
+                return true;
+            }
             return false;
         }
         this.pending = true;

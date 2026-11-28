@@ -19,3 +19,5 @@ tests/
 report.tex
 report.pdf
 implementation.md
+.github/
+.pytest_cache/

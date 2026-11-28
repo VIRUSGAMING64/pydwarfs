@@ -70,11 +70,11 @@ class Interpreter:
             if li.type & FUNCTION:
                 continue
             if len(li.subtokens) != 2:
-                raise Exception(f"Invalid header at line [{li.line}]")        
+                raise SintaxisException(f"Invalid header at line [{li.line}]")        
             head = li.subtokens[0].name
             val = li.subtokens[1].value
             if not (head in attrs):
-                raise Exception("Invalid header")  
+                raise SintaxisException("Invalid header")  
             value = Token(val)
             value.GetType(operators, keywords)     
             if head in ["health","vision","lifespan"]:
@@ -120,15 +120,18 @@ class Interpreter:
             e.AddLine(self.line) 
             #! Error porque tiene que coger la intruccion de su nodo mas abajo en el ast
             raise e
-    def _Step(self):
+        
+    def _Step(self,Iterations = 0):
         if self.line >= len(self.ast.Ast):
             self.line = self.start_pos
-            return False
+            return self._Step(Iterations + 1)
+        if Iterations > 100:
+            raise Exception("Infinite loop detected")
         ip = self.ast.Ast[self.line]
         #*Aqui voy a ignorar las label
         if ip.type & LABEL:
             self.line += 1
-            return self.Step()
+            return self._Step(Iterations + 1)
             
         code, out = ip.Execute(self.parser)
         if code & FINDING:
@@ -136,15 +139,16 @@ class Interpreter:
             if self.line == -1:
                 err = str(f"Label {out} no encontrado")
                 raise Exception(err)
-            return True
-        
+            return self._Step(Iterations + 1)
+        elif code & ASIGNMENT:
+            self.line += 1
+            return self._Step(Iterations + 1)
         elif code & CONTINUE:
-            self.line -= 1
+            return self._Step(Iterations + 1)
         
         self.line+=1
         
         return True
-
     
     def ReduceLifespan(self):
         self.memory.alloc_const("lifespan", Token(self.memory.query("lifespan").value - 1, NUMBER))

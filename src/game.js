@@ -2,8 +2,20 @@ export default class Game {
     selected = -1;
     paused = false;
     grid = null;
+    spriteCache = new Map();
     constructor(grid) {
         this.grid = grid;
+    }
+    GetSprite(name) {
+        const key = name.toLowerCase();
+        if (this.spriteCache.has(key)) {
+            return this.spriteCache.get(key) ?? null;
+        }
+        const sprite = new Image();
+        this.spriteCache.set(key, sprite);
+        sprite.onerror = () => this.spriteCache.set(key, null);
+        sprite.src = `/sprites/${encodeURIComponent(key)}.png`;
+        return sprite;
     }
     DrawGame(mapa, creatures) {
         if (this.grid == null || mapa == null) {
@@ -26,7 +38,13 @@ export default class Game {
             const cr = creatures[i];
             let x = cr.memory.x.value;
             let y = cr.memory.y.value;
-            this.grid.Fill(x, y, "black");
+            const sprite = this.GetSprite(cr.memory.creature.name);
+            if (sprite?.complete && sprite.naturalWidth > 0) {
+                this.grid.DrawSprite(x, y, sprite);
+            }
+            else {
+                this.grid.Fill(x, y, "black");
+            }
         }
     }
     AddEntity(com, name) {

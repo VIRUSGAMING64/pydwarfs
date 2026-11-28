@@ -108,7 +108,6 @@ class Game(Roar):
                 if base.Initialize(buff):
                     self.Objects.append(base.ToObject())
                 
-
     def LoadMaps(self):
         try:
             data = os.listdir(self.m_path)
@@ -128,7 +127,7 @@ class Game(Roar):
                         print(mapa)
                         raise Exception("error aqui")
                         #! reportar error del mapa
-                        continue
+                        
                     self.Maps.append(mapa)
 
     def LoadCreatures(self):
@@ -243,6 +242,7 @@ class Game(Roar):
             if creature.Health().value > 0 and creature.Lifespan().value > 0:
                 NCreatures.append(creature)
             else:
+                self.AddLog(creature, "MURIO", False)
                 print("debug: MURIO UNA CRIATURA: ", creature.memory)
                 del creature
             self.RunningCreatures = NCreatures

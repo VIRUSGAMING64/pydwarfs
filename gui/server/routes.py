@@ -16,12 +16,16 @@ def get_mime_type(filename):
 class Routes:
     def __init__(self, path):
         self.base_path = path
+        self.sprites_path = os.path.abspath(os.path.join(path, "..", "sprites"))
 
     def hola(self):
         return self.getfile("index.html")
 
     def getgame(self):
         return self.getfile("game/maingame.html")
+
+    def get_sprite(self, filename):
+        return flask.send_from_directory(self.sprites_path, filename)
 
     def getfile(self,path):  
         path = os.path.join(self.base_path, path)    

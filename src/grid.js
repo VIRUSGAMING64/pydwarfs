@@ -30,6 +30,16 @@ export default class Drawler {
         this.ctx.fillRect(px, py, this.pix, this.pix);
         this.ctx.strokeRect(px, py, this.pix, this.pix);
     }
+    DrawSprite(x, y, sprite) {
+        if (this.ctx == null) {
+            return;
+        }
+        const px = x * this.pix;
+        const py = y * this.pix;
+        this.ctx.drawImage(sprite, px, py, this.pix, this.pix);
+        this.ctx.strokeStyle = "red";
+        this.ctx.strokeRect(px, py, this.pix, this.pix);
+    }
     SetPos(x, y, color = "black", border = "red") {
         let px = Math.floor(x / this.pix);
         let py = Math.floor(y / this.pix);

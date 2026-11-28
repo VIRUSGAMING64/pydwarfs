@@ -35,6 +35,17 @@ export default class Drawler{
         this.ctx.strokeRect(px,py, this.pix, this.pix)
     }
 
+    DrawSprite(x: number, y: number, sprite: HTMLImageElement) {
+        if (this.ctx == null) {
+            return
+        }
+        const px = x * this.pix
+        const py = y * this.pix
+        this.ctx.drawImage(sprite, px, py, this.pix, this.pix)
+        this.ctx.strokeStyle = "red"
+        this.ctx.strokeRect(px, py, this.pix, this.pix)
+    }
+
     SetPos(x :number,y :number, color = "black", border = "red") {
         let px = Math.floor(x / this.pix) 
         let py = Math.floor(y / this.pix)
