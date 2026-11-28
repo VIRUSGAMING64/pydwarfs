@@ -1,0 +1,5 @@
+# water.te
+terrain Water
+char ~
+resource_max 40
+regen 1

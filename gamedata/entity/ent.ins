@@ -1,0 +1,40 @@
+# ent.ins - Ent: inmóvil, se alimenta por las raíces, avisa antes de pelear y vuelve a su sitio
+creature Ent
+faction fangorn
+health 220
+vision 4
+lifespan 1500
+
+start:
+    home_x = x
+    home_y = y
+watch:
+    if enemy_dist == 1
+        consume(enemy_dx, enemy_dy, 16, 6)
+        goto watch
+    end
+    if enemies_near > 0 and roars_near == 0
+        roar("hoom, hom, do not be hasty")
+        goto watch
+    end
+    if x != home_x or y != home_y
+        dx = (home_x > x) - (home_x < x)
+        dy = (home_y > y) - (home_y < y)
+        move(dx, dy, 1)
+        goto watch
+    end
+    # plantar un retoño: muy sano y pocos ents
+    if health > 200 and total_allies < 5
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 100)
+            goto watch
+        end
+    end
+    if health < 220 and reserve_here >= 3
+        consume(0, 0, 3, 3)
+        goto watch
+    end
+    wait(1)
+    goto watch

@@ -1,0 +1,45 @@
+# deer.ins - Herbívoro: pasta, huye de todo enemigo cercano y se reproduce en manada
+creature Deer
+faction deer
+health 70
+vision 6
+lifespan 450
+
+start:
+    # 1) Huir si hay un enemigo a distancia 0..4 (en dirección opuesta)
+    if enemy_dist >= 0 and enemy_dist <= 4
+        move(-enemy_dx, -enemy_dy, 2)
+        goto start
+    end
+    # 2) Alarma de las aves: alejarse en una dirección al azar
+    if last_roar == "alarm"
+        move(random % 3 - 1, random % 3 - 1, 2)
+        goto start
+    end
+    # 3) Reproducirse: sano, poca densidad local y global
+    if health > 55 and allies_near < 3 and total_allies < 30
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 25)
+            goto start
+        end
+    end
+    # 4) Pastar si hay hierba suficiente
+    if health < 60 and reserve_here >= 10
+        consume(0, 0, 10, 10)
+        goto start
+    end
+    # 5) Buscar otra casilla libre (hasta 4 intentos)
+    tries = 0
+    while tries < 4
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            move(dx, dy, 1)
+            goto start
+        end
+        tries = tries + 1
+    end
+    wait(1)
+    goto start

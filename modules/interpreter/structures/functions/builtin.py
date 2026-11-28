@@ -8,6 +8,7 @@ builtins = [
     "move",
     "say",
     "wait",
+    "name",
     "reproduce",
     "roar",
     "kill",
@@ -24,6 +25,7 @@ class Builtins:
         self.builtinfuncs = {
             "move": self.move,
             "say": self.say,
+            "name": self.name,
             "wait": self.wait,
             "kill": self.kill,
             "reproduce": self.reproduce,
@@ -42,10 +44,23 @@ class Builtins:
             "consume": 4,
             "see": 2,
             "attack": 3,
-            "roar": 1
+            "roar": 1,
+            "name": 2
         }
         self.game = game
 
+    def name(self, memory, args):
+        try:
+            x = int(args[0].value)
+            y = int(args[1].value)
+        except AttributeError:
+            print("arguments error: ",x,y)
+            raise FuncCallException("Name arguments must be numbers")
+
+        name = self.game.GetName(x, y)
+        return NORMAL, name
+
+        
     def consume(self, memory, args):
         dx = args[0].value
         dy = args[1].value

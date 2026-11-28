@@ -126,7 +126,7 @@ class Interpreter:
             self.line = self.start_pos
             return self._Step(Iterations + 1)
         if Iterations > 100:
-            raise Exception("Infinite loop detected")
+            raise LoopExecutionException("Infinite loop detected")
         ip = self.ast.Ast[self.line]
         #*Aqui voy a ignorar las label
         if ip.type & LABEL:

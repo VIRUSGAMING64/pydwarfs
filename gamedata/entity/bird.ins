@@ -1,0 +1,33 @@
+# bird.ins - Ave: pequeña, rápida, da la alarma antes de huir
+creature Bird
+faction sky
+health 30
+vision 8
+lifespan 250
+
+start:
+    if enemy_dist >= 0 and enemy_dist <= 4
+        # avisar una vez (si nadie ha rugido en el tick anterior) y huir
+        if roars_near == 0
+            roar("alarm")
+            goto start
+        end
+        move(-enemy_dx, -enemy_dy, 3)
+        goto start
+    end
+    if health > 28 and allies_near < 3 and total_allies < 40
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 14)
+            goto start
+        end
+    end
+    # picotear semillas: gasta 4 de reserva, gana 8
+    if health < 40 and reserve_here >= 4
+        consume(0, 0, 4, 8)
+        goto start
+    end
+    # revolotear
+    move(random % 3 - 1, random % 3 - 1, 2)
+    goto start

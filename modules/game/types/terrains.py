@@ -21,9 +21,9 @@ class GameTerrain(GameJson):
     def __init__(self, char, name, cnt, reg):
         self.Char = char
         self.Name = name
-        self.Count = cnt
-        self.Regen = reg
-        self.Max = cnt
+        self.Count = int(cnt)
+        self.Regen = int(reg)
+        self.Max = int(cnt)
 
     def __dict__(self):
         di:dict = super().__dict__()

@@ -49,6 +49,7 @@ class Game(Roar):
         self.Width = 0
         self.Height = 0
         self.SelectedMap = -1
+        self.Tick = 0
 
     def LoadLogs(self):
         if self.Logs == None:
@@ -161,14 +162,29 @@ class Game(Roar):
         Ex = 0 #* Este es los dx del enemy
         Ey = 0       
 
+        minOdis = GREATER
+        Ox = 0
+        Oy = 0
+
         currx = c.query("x").value
         curry = c.query("y").value
+        mapa = self.GetSelectedMap()
+        width = len(mapa.Grid[0]) if mapa is not None and mapa.Grid else 0
+        height = len(mapa.Grid) if mapa is not None else 0
+        terrain_here = self.GetTerrainAt(currx, curry)
+        terrain_name = terrain_here.Name if terrain_here is not None else ""
+        reserve_here = terrain_here.Count if terrain_here is not None else 0
         allys = 0
         enemis = 0
         total_A = 0
         total_E  = 0
+        total_creatures = 0
+        objects_near = 0
 
         for cre in self.RunningCreatures:
+            if cre.Health().value <= 0 or cre.Lifespan().value <= 0:
+                continue
+            total_creatures += 1
             if c.memory.id == cre.memory.id:
                 continue
             x=cre.query("x").value
@@ -189,20 +205,35 @@ class Game(Roar):
                     continue
                 if dis < minAdis:
                     minAdis = dis
-                    allx = parsedirection(x,currx)
-                    ally = parsedirection(y,curry)
+                    allx = parsedirection(currx, x)
+                    ally = parsedirection(curry, y)
             else:
                 enemis += 1 
 
                 if dis < minEdis:
                     minEdis = dis
-                    Ex = parsedirection(x,currx)
-                    Ey = parsedirection(y,curry)
+                    Ex = parsedirection(currx, x)
+                    Ey = parsedirection(curry, y)
+
+        if mapa is not None:
+            vision = c.Vision().value
+            for yy in range(max(0, curry - vision), min(height, curry + vision + 1)):
+                for xx in range(max(0, currx - vision), min(width, currx + vision + 1)):
+                    if not isinstance(mapa.Grid[yy][xx], GameObject):
+                        continue
+                    objects_near += 1
+                    dis = p2dist(xx, yy, currx, curry)
+                    if dis < minOdis:
+                        minOdis = dis
+                        Ox = parsedirection(currx, xx)
+                        Oy = parsedirection(curry, yy)
 
         if minAdis == GREATER:
             minAdis = -1
         if minEdis == GREATER:
             minEdis = -1
+        if minOdis == GREATER:
+            minOdis = -1
 
         roars_near = 0
         last_roar = ""
@@ -216,6 +247,12 @@ class Game(Roar):
                 roars_near += 1
                 last_roar = ro.copy().value
  
+        c.memory.alloc_const("terrain_here", Token(terrain_name, STRING))
+        c.memory.alloc_const("reserve_here", Token(reserve_here, NUMBER))
+        c.memory.alloc_const("width", Token(width, NUMBER))
+        c.memory.alloc_const("height", Token(height, NUMBER))
+        c.memory.alloc_const("tick", Token(self.Tick, NUMBER))
+        c.memory.alloc_const("total_creatures", Token(total_creatures, NUMBER))
         c.memory.alloc_const("last_roar", Token(last_roar, STRING))
         c.memory.alloc_const("roars_near", Token(roars_near, NUMBER))
         c.memory.alloc_const("enemy_dx", Token(Ex, NUMBER))
@@ -226,9 +263,27 @@ class Game(Roar):
         c.memory.alloc_const("ally_dist", Token(minAdis, NUMBER))
         c.memory.alloc_const("allies_near", Token(allys, NUMBER))
         c.memory.alloc_const("enemies_near", Token(enemis, NUMBER))
-        c.memory.alloc_const("total_allies", Token(allys, NUMBER))
-        c.memory.alloc_const("total_enemies", Token(enemis, NUMBER))
+        c.memory.alloc_const("total_allies", Token(total_A, NUMBER))
+        c.memory.alloc_const("total_enemies", Token(total_E, NUMBER))
+        c.memory.alloc_const("objects_near", Token(objects_near, NUMBER))
+        c.memory.alloc_const("object_dist", Token(minOdis, NUMBER))
+        c.memory.alloc_const("object_dx", Token(Ox, NUMBER))
+        c.memory.alloc_const("object_dy", Token(Oy, NUMBER))
         self.Roars = []
+
+
+    def GetName(self, x, y):
+        if not self.IsInsideMap(x, y):
+            return ""
+        element = self.GetSelectedMap().Grid[y][x]
+        if isinstance(element, GameObject):
+            return element.Name
+        if isinstance(element, GameTerrain):
+            return element.Name
+        el = self.GetEntityAt(x, y)
+        if el is not None:
+            return el.Name().value
+        return ""
         
     def GetEntityAt(self,x,y):
         for it in self.RunningCreatures:
@@ -266,13 +321,19 @@ class Game(Roar):
             self.RunningCreatures = NCreatures
 
     def Step(self):
+        self.Tick += 1
         p = False
         roars = self.Roars
         self.Roars = []
         for idx in RandPermutation(0, len(self.RunningCreatures)-1, len(self.RunningCreatures), time.time_ns()):
             creature = self.RunningCreatures[idx]
             self.GetPerseption(creature, roars)
-            p|=creature.Step()
+            try:
+                p|=creature.Step()
+            except Exception as e:
+                if not isinstance(e, LoopExecutionException):
+                    raise e
+                
             creature.ReduceLifespan()
             selmap = self.GetSelectedMap()
             if selmap is not None:

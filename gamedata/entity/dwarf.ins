@@ -1,0 +1,56 @@
+# dwarf.ins - Enano: mina rocas para alimentarse, pide auxilio y acude al grito de los suyos
+creature Dwarf
+faction erebor
+health 100
+vision 4
+lifespan 700
+
+start:
+    # acudir al auxilio
+    if last_roar == "khazad ai-menu" and ally_dist > 1
+        say("and my axe")
+        move(ally_dx, ally_dy, 2)
+        goto start
+    end
+    # combate
+    if enemy_dist == 1
+        consume(enemy_dx, enemy_dy, 14, 4)
+        goto start
+    end
+    if enemy_dist > 1 and roars_near == 0
+        roar("khazad ai-menu")
+        goto start
+    end
+    # minar roca adyacente (solo si no está lleno)
+    if object_dist == 1 and health < 100
+        if name(x + object_dx, y + object_dy) == "Rock"
+            consume(object_dx, object_dy, 20, 15)
+            goto start
+        end
+    end
+    # ir hacia una roca cercana si anda hambriento
+    if object_dist > 1 and health < 90
+        move(object_dx, object_dy, 1)
+        goto start
+    end
+    # reproducirse (pocos enanos, ellos tardan)
+    if health > 80 and total_allies < 8
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 40)
+            goto start
+        end
+    end
+    # caminar sin rumbo hasta 4 pasos
+    dx = random % 3 - 1
+    dy = random % 3 - 1
+    steps = 0
+    while steps < 4
+        if enemy_dist == 1
+            goto start
+        end
+        move(dx, dy, 1)
+        steps = steps + 1
+    end
+    goto start

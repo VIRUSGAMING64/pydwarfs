@@ -15,11 +15,19 @@ class Loop(Structure):
         self.expr = base.subtokens[1 : ]
         self.ip = 0
 
+    def __dict__(self):
+        di = super().__dict__()
+        del di["value"]
+        del di["data"]
+        return di
+
     def copy(self):
         lo = Loop.__new__(Loop)
         lo.base_token = self.base_token.copy()
         lo.type = LOOP
         lo.ip = 0
+        lo.data = self.data.copy()
+        lo.value = self.value
         lo.expr = [x.copy() for x in self.expr]
         lo.name = self.name
         lo.line = self.line

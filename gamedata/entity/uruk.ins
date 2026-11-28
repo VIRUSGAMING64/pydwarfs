@@ -1,0 +1,44 @@
+# uruk.ins - Uruk-hai: cazan en manada, huyen cuando están débiles y crían en los fosos
+creature Uruk
+faction isengard
+health 90
+vision 6
+lifespan 450
+
+start:
+    # huir si está muy débil y hay enemigo cerca
+    if health < 25 and enemy_dist >= 0
+        move(-enemy_dx, -enemy_dy, 3)
+        goto start
+    end
+    if enemy_dist == 1
+        consume(enemy_dx, enemy_dy, 15, 10)
+        goto start
+    end
+    # perseguir: solo en manada o si está fuerte
+    if enemy_dist > 1 and (allies_near > 0 or health > 60)
+        move(enemy_dx, enemy_dy, 2)
+        goto start
+    end
+    # criar (cada Uruk cuesta 35 de vida)
+    if health > 75 and allies_near < 3 and total_allies < 12
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 35)
+            goto start
+        end
+    end
+    # festejar sin saturar el canal de rugidos
+    if allies_near > 3 and roars_near == 0
+        say("meat is back on the menu")
+        roar("we are the fighting Uruk-hai")
+        goto start
+    end
+    # carroñear hierba si anda hambriento
+    if health < 50 and reserve_here >= 6
+        consume(0, 0, 6, 5)
+        goto start
+    end
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start

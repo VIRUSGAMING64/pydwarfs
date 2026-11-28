@@ -1,0 +1,44 @@
+# bear.ins - Depredador tope: caza, descansa cuando está saciado y respeta al Ent herido
+creature Bear
+faction bear
+health 160
+vision 5
+lifespan 900
+
+start:
+    if enemy_dist == 1
+        target = name(x + enemy_dx, y + enemy_dy)
+        # no pelear contra un Ent si ando flojo
+        if target == "Ent" and health < 100
+            move(-enemy_dx, -enemy_dy, 2)
+            goto start
+        end
+        consume(enemy_dx, enemy_dy, 18, 12)
+        goto start
+    end
+    # cazar solo si no está saciado
+    if enemy_dist > 1 and health < 130
+        move(enemy_dx, enemy_dy, 1)
+        goto start
+    end
+    # reproducirse: muy sano, solitario y con población baja
+    if health > 140 and allies_near == 0 and total_allies < 4
+        dx = random % 3 - 1
+        dy = random % 3 - 1
+        if see(x + dx, y + dy) == GROUND
+            reproduce(dx, dy, 60)
+            goto start
+        end
+    end
+    # saciado: dormir
+    if health >= 130
+        wait(3)
+        goto start
+    end
+    # sin presas a la vista: rebuscar bayas (hierba) para no extinguirse
+    if health < 100 and reserve_here >= 5
+        consume(0, 0, 5, 3)
+        goto start
+    end
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start

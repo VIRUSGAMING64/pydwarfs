@@ -50,3 +50,13 @@ class FuncCallException(InterpreterException):
     def __init__(self,error):
         super().__init__()
         self.error = error + " [__line__]"
+
+class ExecutionException(InterpreterException):
+    def __init__(self,error):
+        super().__init__()
+        self.error = error + " [__line__]"
+        
+class LoopExecutionException(InterpreterException):
+    def __init__(self,error):
+        super().__init__()
+        self.error = error + " [__line__]"
