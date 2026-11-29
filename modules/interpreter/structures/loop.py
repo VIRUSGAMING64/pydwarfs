@@ -1,3 +1,4 @@
+from modules.interpreter.parser.parser import Parser
 from modules.interpreter.tokens.gtoken import Token
 from modules.interpreter.statics import *
 import modules.interpreter.tokens.tokens_utils as tk_utils

@@ -40,9 +40,7 @@ class Lexer:
             else:
                 dis = -1
                 act_tok = cleanStr(act_tok)
-                tokens.append(
-                    Token(act_tok)
-                  )
+                tokens.append(Token(act_tok))
 
                 if pos < len(expr):
                     dis -= 1
@@ -74,7 +72,11 @@ class Lexer:
             raise SintaxisException("Unterminated string")
 
         line_tokens = []
-
+        for i,tok in enumerate(tokens):
+            if tok.value == "#":
+                tokens = tokens[:i]
+                break
+            
         for i in range(len(tokens)):
             line:Token = tokens[i]
             if line.type == NIL:
@@ -86,12 +88,6 @@ class Lexer:
                     line_tokens.append(t[0])
             else:
                 line_tokens.append(line)
-
-        for i,litoks in enumerate(line_tokens):
-            if litoks.value == "#":
-                del line_tokens[i : ]
-                break
-            
         for t in line_tokens:
             if t.type == NIL:
                 raise SintaxisException(f"Sintax error with token [{t.value}]")
