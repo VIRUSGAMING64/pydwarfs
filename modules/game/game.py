@@ -127,7 +127,7 @@ class Game(Roar):
                     if not isinstance(mapa, GameMap):
                         print(mapa)
                         print("Error: Invalid map", "mapa is not a GameMap instance")
-                        raise Exception("error aqui")
+                        break
                         #! reportar error del mapa
 
                     self.Maps.append(mapa)
@@ -332,7 +332,7 @@ class Game(Roar):
                 p|=creature.Step()
             except Exception as e:
                 if not isinstance(e, LoopExecutionException):
-                    raise e
+                    print("Error in execution:", e) #!TODO report into the webpage
                 
             creature.ReduceLifespan()
             selmap = self.GetSelectedMap()

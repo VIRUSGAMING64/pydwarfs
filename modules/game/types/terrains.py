@@ -3,18 +3,6 @@ from modules.game.static import *
 from modules.game.types.initializer import *
 
 
-class GameTerrainBuilder:
-    terrain = None
-    char = None
-    resource_max = None
-    regen = None
-
-    def Initialize(self,data):
-        return Initialize(self, data)
-    
-    def ToTerrain(self) -> GameTerrain:
-        return GameTerrain(self.char, self.terrain, self.resource_max, self.regen)
-
 class GameTerrain(GameJson):
 
     Regen = 0
@@ -38,3 +26,15 @@ class GameTerrain(GameJson):
             self.Count += self.Regen
         if self.Count > self.Max:
             self.Count = self.Max
+
+class GameTerrainBuilder:
+    terrain = None
+    char = None
+    resource_max = None
+    regen = None
+
+    def Initialize(self,data):
+        return Initialize(self, data)
+    
+    def ToTerrain(self) -> GameTerrain:
+        return GameTerrain(self.char, self.terrain, self.resource_max, self.regen)

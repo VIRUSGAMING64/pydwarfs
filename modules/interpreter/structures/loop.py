@@ -48,10 +48,11 @@ class Loop(Structure):
     
             expr=self.subtokens[self.ip]
             code, val = expr.Execute(parser)        
-            if code != NORMAL:
+            if not(code & NORMAL):
                 return code,val
             self.ip = (self.ip + 1) % len(self.subtokens)
-            return CONTINUE, None
+
+            return CONTINUE|USES_TURN, None
 
     def EvalCond(self,parser: Parser):
         opcode, val = parser.EvalExpr(self.expr)

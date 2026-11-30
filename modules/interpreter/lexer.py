@@ -2,13 +2,6 @@ from modules.interpreter.tokens.gtoken import Token
 from modules.interpreter.statics import *
 from modules.interpreter.exceptions import *
 
-def cleanStr(s: str) -> str:
-    while s.startswith(" "):
-        s = s.removeprefix(" ")
-    while s.endswith(" "):
-        s = s.removesuffix(" ")
-    return s
-
 
 class Lexer:
 
@@ -19,27 +12,30 @@ class Lexer:
         self.code = code
 
     def Tokenize(self, expr: str) -> list[Token]:
+        expr = expr.strip()
+        if expr == "":
+            return []
         pos = 0
         act_tok = ""
         tokens = []
         start_str = None
         in_str = False
-        while pos <= len(expr):
-           
-            if pos < len(expr) and ((not expr[pos] in operators) or in_str):
-                act_tok += expr[pos]
+        print(expr)
 
-                if start_str == None and expr[pos] in ["\"", "\'"]:
+        while pos <= len(expr):
+
+            if pos < len(expr) and ((not expr[pos] in operators + [" "]) or in_str):
+                act_tok += expr[pos]
+                if start_str == None and expr[pos] in ['\"', "\'"]:
                     in_str = not in_str
                     start_str = expr[pos]
 
                 elif expr[pos] == start_str:
                     in_str = not in_str
                     start_str = None
-
             else:
                 dis = -1
-                act_tok = cleanStr(act_tok)
+                act_tok = act_tok.strip()
                 tokens.append(Token(act_tok))
 
                 if pos < len(expr):
@@ -61,17 +57,17 @@ class Lexer:
                     continue
 
                 t_token:Token = tokens[len(tokens) + dis]
-                le = len(t_token.value)
                 t_token.GetType(operators, keywords)
-
+                print("adds:",t_token.value)
                 act_tok = ""
 
             pos += 1
 
         if in_str:
-            raise SintaxisException("Unterminated string")
+            raise SintaxisException("Unterminated string: "+ act_tok)
 
         line_tokens = []
+
         for i,tok in enumerate(tokens):
             if tok.value == "#":
                 tokens = tokens[:i]
@@ -79,8 +75,10 @@ class Lexer:
             
         for i in range(len(tokens)):
             line:Token = tokens[i]
+            line.GetType(operators, keywords)
             if line.type == NIL:
-                splited_tokens = self.getErrs(line.value)
+                print("con error:",line.value)
+                splited_tokens = self.Tokenize(line.value)
                 for t in splited_tokens:
                     if t == []:
                         continue
@@ -107,7 +105,7 @@ class Lexer:
         return arr
 
     def str2Token(self,expr):
-        expr = cleanStr(expr)
+        expr = expr.strip()
         res = self.Tokenize(expr)
         li = Token(expr)
         li.type = LINE
@@ -133,15 +131,8 @@ class Lexer:
         t_line = self.str2Token(line)
         t_line.line = p
 
-
-
         for j in range(len(t_line.subtokens)):
             t_line.subtokens[j].line = p
-
-        for j in t_line.subtokens:
-            #TODO check if is hex
-            if j.type == NIL:
-                self.output["Errors"].append(f"invalid token at line: {p}")
 
         if len(t_line.subtokens) < 1:
             return None

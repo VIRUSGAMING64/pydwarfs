@@ -58,7 +58,7 @@ class Builtins:
             raise FuncCallException("Name arguments must be numbers")
 
         name = self.game.GetName(x, y)
-        return NORMAL, name
+        return NORMAL|USES_TURN, name
 
         
     def consume(self, memory, args):
@@ -83,7 +83,7 @@ class Builtins:
         h = memory.query("health")
         h.value += heal
         memory.alloc_const("health", h)
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
 
     def attack(self, memory, args):
         dx = args[0].value
@@ -118,14 +118,14 @@ class Builtins:
                 if obj.Count <= 0:
                     self.game.Maps[0].Grid[target_y][target_x] = self.game.GetTerrainAt(target_x, target_y)
 
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
         
 
     def kill(self, memory, args):
         v=memory.query("health").copy()
         v.value = 0
         memory.alloc_const("health", v)
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
 
     def move(self,memory, args):
         dx = args[0].value
@@ -163,7 +163,7 @@ class Builtins:
                 print("error: ",obj, ent)
                 break
         
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
 
 
     def roar(self, memory, args):
@@ -181,7 +181,7 @@ class Builtins:
                 self.game.AddLog(c,tmp_roar.value, True)
         if ok == False:
             raise Exception("Deuda tecnica: UNA CRIATURA NONE HACE ROAR")
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
 
     def say(self,memory, args):
         cosa = args[0]
@@ -213,23 +213,23 @@ class Builtins:
 
         distance = max(abs(target_x - current_x), abs(target_y - current_y))
         if distance > vision:
-            return NORMAL, memory.query("NONE").value
+            return NORMAL|USES_TURN, memory.query("NONE").value
 
         if self.game is None or not self.game.IsInsideMap(target_x, target_y):
-            return NORMAL, memory.query("OBJECT").value
+            return NORMAL|USES_TURN, memory.query("OBJECT").value
 
         entity = self.game.GetEntityAt(target_x, target_y)
         if entity is not None:
             if entity.memory.id == memory.id or (
                 entity.Faction().value == memory.query("faction").value
             ):
-                return NORMAL, memory.query("ALLY").value
-            return NORMAL, memory.query("ENEMY").value
+                return NORMAL|USES_TURN, memory.query("ALLY").value
+            return NORMAL|USES_TURN, memory.query("ENEMY").value
 
         if self.game.GetObjectAt(target_x, target_y) is not None:
-            return NORMAL, memory.query("OBJECT").value
+            return NORMAL|USES_TURN, memory.query("OBJECT").value
 
-        return NORMAL, memory.query("GROUND").value
+        return NORMAL|USES_TURN, memory.query("GROUND").value
 
     def wait(self,memory ,args):
         num = args[0]
@@ -250,7 +250,7 @@ class Builtins:
 
         if self.WaitTempData[memory.id] == num.value:
             self.WaitTempData[memory.id] = 0
-            return NORMAL, None
+            return NORMAL|USES_TURN, None
         return CONTINUE, None
 
     def reproduce(self,memory, args):
@@ -278,20 +278,20 @@ class Builtins:
                 break
 
         if parent == None:
-            return NORMAL, None
+            return NORMAL|USES_TURN, None
 
         if parent.Health().value <= health:
-            return NORMAL, None
+            return NORMAL|USES_TURN, None
 
         child_x = memory.query("x").value + dx
         child_y = memory.query("y").value + dy
         if not self.game.IsInsideMap(child_x,child_y):
-            return NORMAL, None
+            return NORMAL|USES_TURN, None
 
         if (self.game.GetTerrainAt(child_x, child_y) is None or
                 self.game.GetObjectAt(child_x, child_y) is not None or
                 self.game.GetEntityAt(child_x, child_y) is not None):
-            return NORMAL, None
+            return NORMAL|USES_TURN, None
 
         child = parent.copy()
         child.line = next(
@@ -316,7 +316,7 @@ class Builtins:
             "health", Token(parent.Health().value - health, NUMBER)
         )
         self.game.RunningCreatures.append(child)
-        return NORMAL, None
+        return NORMAL|USES_TURN, None
 
 
 

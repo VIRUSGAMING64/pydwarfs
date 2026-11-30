@@ -145,9 +145,11 @@ class Interpreter:
             return self._Step(Iterations + 1)
         elif code & CONTINUE:
             return self._Step(Iterations + 1)
+        elif not(code & USES_TURN):
+            self.line+=1
+            return self._Step(Iterations + 1)
         
         self.line+=1
-        
         return True
     
     def ReduceLifespan(self):
