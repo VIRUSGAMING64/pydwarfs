@@ -20,8 +20,7 @@ class Lexer:
         tokens = []
         start_str = None
         in_str = False
-        print(expr)
-
+        
         while pos <= len(expr):
 
             if pos < len(expr) and ((not expr[pos] in operators + [" "]) or in_str):
@@ -58,7 +57,6 @@ class Lexer:
 
                 t_token:Token = tokens[len(tokens) + dis]
                 t_token.GetType(operators, keywords)
-                print("adds:",t_token.value)
                 act_tok = ""
 
             pos += 1
@@ -77,7 +75,6 @@ class Lexer:
             line:Token = tokens[i]
             line.GetType(operators, keywords)
             if line.type == NIL:
-                print("con error:",line.value)
                 splited_tokens = self.Tokenize(line.value)
                 for t in splited_tokens:
                     if t == []:

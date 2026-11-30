@@ -127,7 +127,7 @@ class Game(Roar):
                     if not isinstance(mapa, GameMap):
                         print(mapa)
                         print("Error: Invalid map", "mapa is not a GameMap instance")
-                        break
+                        continue
                         #! reportar error del mapa
 
                     self.Maps.append(mapa)
@@ -335,13 +335,18 @@ class Game(Roar):
                     print("Error in execution:", e) #!TODO report into the webpage
                 
             creature.ReduceLifespan()
-            selmap = self.GetSelectedMap()
-            if selmap is not None:
-                for x in range(selmap.Width):
-                    for y in range(selmap.Height):
-                        if selmap.Grid[y][x]:
-                            selmap.Grid[y][x].Regenerate()
+        #*EOFOR
+
+        selmap = self.GetSelectedMap()
+        if selmap is not None:
+            for x in range(selmap.Width):
+                for y in range(selmap.Height):
+                    if selmap.Grid[y][x]:
+                        selmap.Grid[y][x].Regenerate()
+        #*EOFIF
+        
         self.Clean()
+        
         return p
 
     def GetTerrainAt(self, x,y):

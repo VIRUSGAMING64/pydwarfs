@@ -94,7 +94,7 @@ setInterval(() => {
     }else{
         RenderizeScreen(true)
     }
-}, 100/6);
+}, 1000/3);
 
 function Continue(){
     if (BaseGame == null){

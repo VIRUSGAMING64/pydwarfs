@@ -125,32 +125,40 @@ class Interpreter:
         if self.line >= len(self.ast.Ast):
             self.line = self.start_pos
             return self._Step(Iterations + 1)
+        
         if Iterations > 100:
             raise LoopExecutionException("Infinite loop detected")
+        
         ip = self.ast.Ast[self.line]
         #*Aqui voy a ignorar las label
         if ip.type & LABEL:
             self.line += 1
-            return self._Step(Iterations + 1)
+            return self._Step(Iterations )
             
         code, out = ip.Execute(self.parser)
+        
+
+        #* Branch Control
+        if code & USES_TURN:
+            self.line += 1    
+            return True
+            
         if code & FINDING:
             self.line = FindLabel(out,self.ast.Ast)
             if self.line == -1:
                 err = str(f"Label {out} no encontrado")
                 raise Exception(err)
-            return self._Step(Iterations + 1)
-        elif code & ASIGNMENT:
-            self.line += 1
-            return self._Step(Iterations + 1)
+            return self._Step(Iterations + 1)     
+        
         elif code & CONTINUE:
-            return self._Step(Iterations + 1)
-        elif not(code & USES_TURN):
+            return self._Step(Iterations + 1)   
+        
+        elif (code & USES_TURN) == 0:
             self.line+=1
             return self._Step(Iterations + 1)
-        
-        self.line+=1
-        return True
+
+        raise Exception("Unknown error in interpreter step")
+
     
     def ReduceLifespan(self):
         self.memory.alloc_const("lifespan", Token(self.memory.query("lifespan").value - 1, NUMBER))
@@ -162,11 +170,13 @@ class Interpreter:
 
     def X(self):
         return self.memory.query("x")
+
     def Y(self):
         return self.memory.query("y")
+
     def Age(self):
         return self.memory.query("age")
-        
+      
     def Lifespan(self):
         return self.memory.query("lifespan")
     

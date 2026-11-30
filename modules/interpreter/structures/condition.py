@@ -71,7 +71,7 @@ class Condition(Structure):
         if self.ip == 0:    
             return NORMAL, None
                 
-        return CONTINUE, None
+        return CONTINUE|USES_TURN, None
 
     def EvalCond(self,parser: Parser):
         opcode, tok = parser.EvalExpr(self.expr)

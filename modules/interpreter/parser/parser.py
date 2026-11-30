@@ -22,6 +22,7 @@ class Parser:
                 code, elem = elem.Execute(self,self.memory)
                 if not (code & NORMAL):
                     return code, None
+                opcode |= code
                 assert elem is not None
                 toks[lineidx] = elem
 

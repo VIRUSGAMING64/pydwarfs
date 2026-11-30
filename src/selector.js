@@ -52,4 +52,4 @@ function updateMaps() {
         status.textContent = "No se pudieron leer los mapas.";
     }
 }
-setInterval(updateMaps, 150);
+setInterval(updateMaps, 1000);
