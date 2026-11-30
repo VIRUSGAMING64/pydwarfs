@@ -7,10 +7,10 @@ from modules.game.utils import *
 from modules.game.maths import *
 import os
 
-DEFAULT_O_PATH = "gamedata/objets"
-DEFAULT_T_PATH = "gamedata/terrains"
-DEFAULT_M_PATH = "gamedata/maps"
-DEFAULT_C_PATH = "gamedata/entity"
+DEFAULT_O_PATH = "objets"
+DEFAULT_T_PATH = "terrains"
+DEFAULT_M_PATH = "maps"
+DEFAULT_C_PATH = "creatures"
 GREATER = 2**64 - 1
 
 class Roar:
