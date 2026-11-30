@@ -269,8 +269,7 @@ class Game(Roar):
         c.memory.alloc_const("object_dist", Token(minOdis, NUMBER))
         c.memory.alloc_const("object_dx", Token(Ox, NUMBER))
         c.memory.alloc_const("object_dy", Token(Oy, NUMBER))
-        self.Roars = []
-
+        
 
     def GetName(self, x, y):
         if not self.IsInsideMap(x, y):
