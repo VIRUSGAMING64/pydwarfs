@@ -3,12 +3,9 @@ from modules.interpreter import *
 from gui.server.server import *
 from threading import Thread
 import json
-import pytest
 import asyncio
-import sys
 
-
-def TestServerCom():
+if __name__ == "__main__":
     path = "./src"
     ser = Server("127.0.0.1", 1200, path)
     routes = Routes(path)
@@ -30,20 +27,3 @@ def TestServerCom():
     print("websockets starteds")
     asyncio.run(wser.RunWebsocks())
 
-def InterTest():
-    iner = Interpreter(open("codigotest.txt","r").read())
-    di = iner.ast.__json__()
-    s = json.dumps(di, indent="   ")
-    open("ast.json", "w").write(s)
-    g = Game()
-    GenericBuiltinFunctions.game = g
-    g.RunningCreatures.append(iner.copy())
-    for i in range(10**6):
-        p = g.Step()
-        if not p:
-            break
-
-if "--web" in sys.argv:
-    TestServerCom()
-else:
-    InterTest()
