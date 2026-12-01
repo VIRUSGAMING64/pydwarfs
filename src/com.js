@@ -56,6 +56,9 @@ export default class Communication {
         return this.Send(String(STEP) + "__DATA__" + String(data));
     }
     Frame(advance = false) {
+        if (!advance) {
+            this.queuedAdvances = 0;
+        }
         if (this.pending) {
             if (advance) {
                 this.queuedAdvances += 1;

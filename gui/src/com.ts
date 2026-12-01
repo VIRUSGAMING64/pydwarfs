@@ -66,6 +66,9 @@ export default class Communication {
     }
 
     Frame(advance = false) {
+        if (!advance) {
+            this.queuedAdvances = 0;
+        }
         if (this.pending) {
             if (advance) {
                 this.queuedAdvances += 1;

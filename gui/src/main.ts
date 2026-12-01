@@ -107,6 +107,7 @@ function Pause(){
         return
     }
     BaseGame.Pause()
+    com.Frame(false)
 }
 function Step(){
     if (BaseGame == null){
