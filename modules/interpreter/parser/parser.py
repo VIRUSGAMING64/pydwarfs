@@ -118,5 +118,7 @@ class Parser:
                 raise SintaxisException("Invalid expression")
             if isinstance(e , ZeroDivisionError):
                 raise ZeroDivisionException('Zero division')
+            if isinstance(e, TypeError):
+                raise ExpresionException(f"Invalid operation: {e}")
             raise e
         

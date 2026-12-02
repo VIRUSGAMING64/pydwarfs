@@ -67,7 +67,7 @@ class Lexer:
         line_tokens = []
 
         for i,tok in enumerate(tokens):
-            if tok.value == "#":
+            if tok.value == "#" and tok.type != STRING:
                 tokens = tokens[:i]
                 break
             
@@ -121,6 +121,17 @@ class Lexer:
         return lines
 
     def ProcessRawLine(self, line: str, p: int):
+        quote = None
+        for index, char in enumerate(line):
+            if quote is not None:
+                if char == quote:
+                    quote = None
+            elif char in ("'", '"'):
+                quote = char
+            elif char == "#":
+                line = line[:index]
+                break
+
         line = line.strip()
         if line == "":
             return None

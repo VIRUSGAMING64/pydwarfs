@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from modules.interpreter.structures import *
 from modules.interpreter.structures.functions.builtin import builtins
 
@@ -117,7 +119,9 @@ class AstBuilder:
                 li = Label(subtok)
                 n = self.labels.get(li.name, 0)+1
                 if n >= 2:
-                    raise Exception(f"Two labels with same name: {li.name}")
+                    raise SintaxisException(
+                        f"Two labels with same name: {li.name} at line [{subtok.line}]"
+                    )
                 self.labels[li.name] = n
                 Ast.append(li)
                 i += 1
@@ -174,8 +178,7 @@ class AstBuilder:
                     
             elif toks[i].value == "end":
                 if start == 0:
-                    self.Ast = Ast
-                    return
+                    raise SintaxisException(f"Unexpected end at line [{subtok.line}]")
                 return i, Ast
             else:
                 lie = SingleLine([toks[i]]  + toks[i].subtokens)

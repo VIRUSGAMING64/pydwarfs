@@ -6,8 +6,9 @@ from modules.game.types.map import GameMap
 from modules.game.utils import *
 from modules.game.maths import *
 import os
+import random
 
-DEFAULT_O_PATH = "objets"
+DEFAULT_O_PATH = "objects"
 DEFAULT_T_PATH = "terrains"
 DEFAULT_M_PATH = "maps"
 DEFAULT_C_PATH = "creatures"
@@ -30,7 +31,7 @@ class Game(Roar):
     Creatures :list[Interpreter] = None
     RunningCreatures: list[Interpreter] = None
     Logs:list=None
-    def __init__(self, m_path = DEFAULT_M_PATH, t_path = DEFAULT_T_PATH, o_path = DEFAULT_O_PATH, c_path = DEFAULT_C_PATH):
+    def __init__(self, m_path = DEFAULT_M_PATH, t_path = DEFAULT_T_PATH, o_path = DEFAULT_O_PATH, c_path = DEFAULT_C_PATH, seed=None):
         super().__init__()
         os.makedirs(m_path, exist_ok=True)
         os.makedirs(t_path, exist_ok=True)
@@ -40,6 +41,8 @@ class Game(Roar):
         self.t_path = t_path
         self.m_path = m_path
         self.c_path = c_path
+        self.seed = seed
+        self.Random = random.Random(seed)
         self.Objects = []
         self.Terrains = []
         self.Maps = []
@@ -59,8 +62,14 @@ class Game(Roar):
     def AddLog(self, creature: Interpreter, log: str, isroar: bool):
         self.Logs.append([creature, log, isroar])
 
+    def AddSystemLog(self, log: str):
+        self.Logs.append([None, log, False])
+
     def ClearCnt(self,cnt:int):
         self.Logs = self.Logs[:cnt]
+
+    def kill(self):
+        self.RunningCreatures.clear()
 
 
     def SelectMap(self, mapa):
@@ -78,8 +87,9 @@ class Game(Roar):
 
     def LoadTerrains(self):
         try:
-            data = os.listdir(self.t_path)
+            data = sorted(os.listdir(self.t_path))
         except Exception as e:
+            self.AddSystemLog(f"Unable to load terrains from {self.t_path}: {e}")
             return
         for pth in data:
             if not pth.endswith(".te"):
@@ -89,14 +99,19 @@ class Game(Roar):
             with open(pth, "rb") as file:
                 buff = file.read()
                 base = GameTerrainBuilder()  
-                if base.Initialize(buff):
-                    self.Terrains.append(base.ToTerrain())
+                try:
+                    if base.Initialize(buff):
+                        self.Terrains.append(base.ToTerrain())
+                    else:
+                        self.AddSystemLog(f"Invalid terrain file: {pth}")
+                except Exception as e:
+                    self.AddSystemLog(f"Unable to load terrain {pth}: {e}")
 
     def LoadObjects(self):
         try:
-            data = os.listdir(self.o_path)
+            data = sorted(os.listdir(self.o_path))
         except Exception as e:
-            print(f"unable to load objects [{e}]")
+            self.AddSystemLog(f"Unable to load objects from {self.o_path}: {e}")
             return
         for pth in data:
             if not pth.endswith(".ob"):
@@ -105,14 +120,19 @@ class Game(Roar):
             with open(pth, "rb") as file:
                 buff = file.read()
                 base = GameObjectBuilder()
-                if base.Initialize(buff):
-                    self.Objects.append(base.ToObject())
+                try:
+                    if base.Initialize(buff):
+                        self.Objects.append(base.ToObject())
+                    else:
+                        self.AddSystemLog(f"Invalid object file: {pth}")
+                except Exception as e:
+                    self.AddSystemLog(f"Unable to load object {pth}: {e}")
                 
     def LoadMaps(self):
         try:
-            data = os.listdir(self.m_path)
+            data = sorted(os.listdir(self.m_path))
         except Exception as e:
-            print(f"unable to load maps [{e}]")
+            self.AddSystemLog(f"Unable to load maps from {self.m_path}: {e}")
             return
         for pth in data:
             if not pth.endswith(".map"):
@@ -120,25 +140,18 @@ class Game(Roar):
             pth = os.path.join(self.m_path, pth)
             with open(pth, "rb") as file:
                 buff = file.read()
-                base = GameBaseMap()
-                print("Loading map: ", pth)
-                if base.Initialize(buff):
-                    mapa = base.ToMap(self.Objects, self.Terrains)
-                    if not isinstance(mapa, GameMap):
-                        print(mapa)
-                        print("Error: Invalid map", "mapa is not a GameMap instance")
-                        continue
-                        #! reportar error del mapa
-
-                    self.Maps.append(mapa)
-                else:
-                    print("Error: Invalid map", pth)
+                try:
+                    base = GameBaseMap()
+                    if base.Initialize(buff):
+                        self.Maps.append(base.ToMap(self.Objects, self.Terrains))
+                except Exception as e:
+                    self.AddSystemLog(f"Unable to load map {pth}: {e}")
 
     def LoadCreatures(self):
         try:
-            data = os.listdir(self.c_path)
+            data = sorted(os.listdir(self.c_path))
         except Exception as e:
-            print(f"unable to load creatures [{e}]")
+            self.AddSystemLog(f"Unable to load creatures from {self.c_path}: {e}")
             return
         for pth in data:
             if not pth.endswith(".ins"):
@@ -148,9 +161,10 @@ class Game(Roar):
                 buff = file.read()
                 try:
                     base = Interpreter(buff.decode())
+                    base.memory.rng = self.Random
                     self.Creatures.append(base)
                 except Exception as e:
-                    print(f"Error loading creature [{e}] in {pth}")
+                    self.AddSystemLog(f"Error loading creature {pth}: {e}")
                     
 
     def GetPerseption(self, c: Interpreter, roars=None):
@@ -182,7 +196,7 @@ class Game(Roar):
         objects_near = 0
 
         for cre in self.RunningCreatures:
-            if cre.Health().value <= 0 or cre.Lifespan().value <= 0:
+            if cre.Health().value <= 0 or cre.Age().value >= cre.Lifespan().value:
                 continue
             total_creatures += 1
             if c.memory.id == cre.memory.id:
@@ -274,18 +288,20 @@ class Game(Roar):
     def GetName(self, x, y):
         if not self.IsInsideMap(x, y):
             return ""
+        el = self.GetEntityAt(x, y)
+        if el is not None:
+            return el.query("species").value
         element = self.GetSelectedMap().Grid[y][x]
         if isinstance(element, GameObject):
             return element.Name
         if isinstance(element, GameTerrain):
             return element.Name
-        el = self.GetEntityAt(x, y)
-        if el is not None:
-            return el.Name().value
         return ""
         
     def GetEntityAt(self,x,y):
         for it in self.RunningCreatures:
+            if it.Health().value <= 0 or it.Age().value >= it.Lifespan().value:
+                continue
             t_x = it.memory.query("x").value
             t_y = it.memory.query("y").value
             if t_x == x and t_y == y:
@@ -311,29 +327,29 @@ class Game(Roar):
     def Clean(self):
         NCreatures = []
         for creature in self.RunningCreatures:
-            if creature.Health().value > 0 and creature.Lifespan().value > 0:
+            if creature.Health().value > 0 and creature.Age().value < creature.Lifespan().value:
                 NCreatures.append(creature)
             else:
                 self.AddLog(creature, "MURIO", False)
-                print("debug: MURIO UNA CRIATURA: ", creature.memory)
-                del creature
-            self.RunningCreatures = NCreatures
+        self.RunningCreatures = NCreatures
 
     def Step(self):
         self.Tick += 1
         p = False
         roars = self.Roars
         self.Roars = []
-        for idx in RandPermutation(0, len(self.RunningCreatures)-1, len(self.RunningCreatures), time.time_ns()):
+        for idx in self.Random.sample(range(len(self.RunningCreatures)), len(self.RunningCreatures)):
             creature = self.RunningCreatures[idx]
+            if creature.Health().value <= 0 or creature.Age().value >= creature.Lifespan().value:
+                continue
             self.GetPerseption(creature, roars)
             try:
                 p|=creature.Step()
             except Exception as e:
-                if not isinstance(e, LoopExecutionException):
-                    print("Error in execution:", e) #!TODO report into the webpage
-                
-            creature.ReduceLifespan()
+                self.AddLog(creature, f"ERROR: {e}", False)
+                creature.memory.alloc_const("health", Token(0, NUMBER))
+
+            creature.AdvanceTick()
         #*EOFOR
 
         selmap = self.GetSelectedMap()

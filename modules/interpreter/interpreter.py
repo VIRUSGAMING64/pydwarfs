@@ -117,8 +117,8 @@ class Interpreter:
         try:
             return self._Step()
         except InterpreterException as e:
-            e.AddLine(self.line) 
-            #! Error porque tiene que coger la intruccion de su nodo mas abajo en el ast
+            instruction = self.ast.Ast[self.line]
+            e.AddLine(instruction.line)
             raise e
         
     def _Step(self,Iterations = 0):
@@ -140,14 +140,15 @@ class Interpreter:
 
         #* Branch Control
         if code & USES_TURN:
+            if code & CONTINUE:
+                return True
             self.line += 1    
             return True
             
         if code & FINDING:
             self.line = FindLabel(out,self.ast.Ast)
             if self.line == -1:
-                err = str(f"Label {out} no encontrado")
-                raise Exception(err)
+                raise SintaxisException(f"Label {out} no encontrado")
             return self._Step(Iterations + 1)     
         
         elif code & CONTINUE:
@@ -162,6 +163,11 @@ class Interpreter:
     
     def ReduceLifespan(self):
         self.memory.alloc_const("lifespan", Token(self.memory.query("lifespan").value - 1, NUMBER))
+
+    def AdvanceTick(self):
+        self.IncrementAge()
+        health = self.Health().value - 1
+        self.memory.alloc_const("health", Token(health, NUMBER))
 
     def IncrementAge(self):
         a = self.Age()

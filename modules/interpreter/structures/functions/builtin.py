@@ -54,11 +54,17 @@ class Builtins:
             x = int(args[0].value)
             y = int(args[1].value)
         except AttributeError:
-            print("arguments error: ",x,y)
             raise FuncCallException("Name arguments must be numbers")
 
-        name = self.game.GetName(x, y)
-        return NORMAL|USES_TURN, name
+        current_x = memory.query("x").value
+        current_y = memory.query("y").value
+        vision = memory.query("vision").value
+        if (max(abs(x - current_x), abs(y - current_y)) > vision or
+                not self.game.IsInsideMap(x, y)):
+            name = ""
+        else:
+            name = self.game.GetName(x, y)
+        return NORMAL|USES_TURN, Token(name, STRING)
 
         
     def consume(self, memory, args):
@@ -116,7 +122,16 @@ class Builtins:
             if obj is not None:
                 obj.Count -= attack
                 if obj.Count <= 0:
-                    self.game.Maps[0].Grid[target_y][target_x] = self.game.GetTerrainAt(target_x, target_y)
+                    selected_map = (
+                        self.game.GetSelectedMap()
+                        if hasattr(self.game, "GetSelectedMap")
+                        else self.game.Maps[0]
+                    )
+                    selected_map.Grid[target_y][target_x] = self.game.GetTerrainAt(target_x, target_y)
+            else:
+                terrain = self.game.GetTerrainAt(target_x, target_y)
+                if terrain is not None:
+                    terrain.Count = max(0, terrain.Count - attack)
 
         return NORMAL|USES_TURN, None
         
@@ -139,7 +154,6 @@ class Builtins:
             raise FuncCallException("Attack argument most be greater than 0")
 
         if (dx not in (-1, 0, 1) or dy not in (-1, 0, 1) or speed <= 0):
-            print(dx, dy, speed)
             raise FuncCallException("move direction must be between -1 and 1")
         
         for op in args:
@@ -160,7 +174,6 @@ class Builtins:
                 memory.alloc_const("x", xpos)
                 memory.alloc_const("y", ypos)
             else: 
-                print("error: ",obj, ent)
                 break
         
         return NORMAL|USES_TURN, None
@@ -169,9 +182,7 @@ class Builtins:
     def roar(self, memory, args):
         x = memory.query("x")
         y = memory.query("y")
-        tmp_roar = args[0]
-        if not (tmp_roar.type & STRING):
-            raise FuncCallException("Roar argument must be string")
+        tmp_roar = Token(str(args[0].value), STRING)
 
         self.game.PostRoar([tmp_roar, x, y])
         ok = False
@@ -185,7 +196,6 @@ class Builtins:
 
     def say(self,memory, args):
         cosa = args[0]
-        print(cosa.value)
         ok = False
         for c in self.game.RunningCreatures:
             if c.memory.id == memory.id:
@@ -237,21 +247,15 @@ class Builtins:
             if not (argument.type & NUMBER):
                 raise FuncCallException("consume arguments must be numbers")
         
-        if num.value <= 0:
-            raise FuncCallException("num argument most be greater than 0")
-        
         if not OnlyBitmask(num.type , [NUMBER,VARIABLE] ):
             raise FuncCallException("Wait arguments must be numbers")
-                    
-        if self.WaitTempData.get(memory.id, -1) == -1:
-            self.WaitTempData[memory.id] = 0
-        self.WaitTempData[memory.id] += 1
-        
 
-        if self.WaitTempData[memory.id] == num.value:
-            self.WaitTempData[memory.id] = 0
+        remaining = self.WaitTempData.get(memory.id, max(1, num.value))
+        if remaining <= 1:
+            self.WaitTempData.pop(memory.id, None)
             return NORMAL|USES_TURN, None
-        return CONTINUE, None
+        self.WaitTempData[memory.id] = remaining - 1
+        return CONTINUE|USES_TURN, None
 
     def reproduce(self,memory, args):
         #! Aqui hay un bug y es que las cosas no pueden estar en el setattr

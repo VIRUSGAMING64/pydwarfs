@@ -12,6 +12,7 @@ class Memory:
         self.addrs = data
         self.consts = {}
         self.id = uuid.uuid4()
+        self.rng = random
     def copy(self):
         mem = Memory()
         mem.addrs = {}
@@ -21,6 +22,7 @@ class Memory:
 
         for key in self.consts:
             mem.consts[key] = self.consts[key]
+        mem.rng = self.rng
 
         return mem
 
@@ -41,7 +43,7 @@ class Memory:
 
     def query(self, key):
         if key == "random":
-            return Token(random.randint(0,99), NUMBER).copy()
+            return Token(self.rng.randint(0,99), NUMBER).copy()
         val = self.addrs.get(key, None)
         if val != None:
             return  val.copy()

@@ -2,12 +2,13 @@ def Initialize(gametype, buff):
     buff = buff.decode()
     lines = buff.split("\n")
     for line in lines:
+        line = line.strip()
+        if not line:
+            continue
         if line.startswith("#"):
             continue
         
-        line = line.strip().split(' ')
-        if len(line) == 0:
-            continue
+        line = line.split()
 
         if len(line) != 2:
             return False
@@ -19,4 +20,9 @@ def Initialize(gametype, buff):
     
         setattr(gametype, attr, val)
 
-    return True
+    required = (
+        ("terrain", "char", "resource_max", "regen")
+        if hasattr(gametype, "terrain")
+        else ("object", "char", "resource_max")
+    )
+    return all(getattr(gametype, attr, None) not in (None, "") for attr in required)

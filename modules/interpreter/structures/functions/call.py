@@ -60,12 +60,8 @@ class FuncCall(Structure):
         
             CODE, DATA = GenericBuiltinFunctions.builtinfuncs[self.name](mem, args)
 
-            res = DATA            
-            if DATA == None:
-                res = 0
-
-            res = Token(res, NUMBER)
-
+            res = DATA if isinstance(DATA, Token) else Token(0 if DATA is None else DATA, NUMBER)
+            #! TO SEE 
             return CODE,res
         
         

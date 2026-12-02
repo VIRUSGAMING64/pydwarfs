@@ -40,9 +40,9 @@ operations = {
     ">>":lambda a,b: a.value >> b.value,
     "**":lambda a,b: a.value ** b.value,
     "not":lambda a:  not a.value,
-    "or":lambda a, b: a.value | b.value,
+    "or":lambda a, b: int(bool(a.value) or bool(b.value)),
     "xor":lambda a, b: a.value ^ b.value,
-    "and":lambda a, b: a.value & b.value,
+    "and":lambda a, b: int(bool(a.value) and bool(b.value)),
     "!=": lambda a, b: a.value != b.value,
     "==": lambda a, b: a.value == b.value,
     "<=": lambda a, b: a.value <= b.value,
@@ -77,6 +77,15 @@ una = {
 def process_op(b,a,op, mem):
     if op.value == "=":
         return operations[op.value](a,b,mem)
-    if a.type == STRING and b.type == STRING and op.value not in ("==", "!="):
-        raise ExpresionException(f"Invalid operation [{op.value}] with strings")
+    if op.value in ("and", "or"):
+        return operations[op.value](a, b)
+    astr = bool(a.type & STRING) or isinstance(a.value, str)
+    bstr = bool(b.type & STRING) or isinstance(b.value, str)
+    anum = bool(a.type & NUMBER) or isinstance(a.value, int)
+    bnum = bool(b.type & NUMBER) or isinstance(b.value, int)
+    if op.value in ("==", "!="):
+        if astr != bstr:
+            raise ExpresionException(f"Invalid operation [{op.value}] with incompatible types")
+    elif not (anum and bnum):
+        raise ExpresionException(f"Invalid operation [{op.value}] with incompatible types")
     return operations[op.value](a,b)

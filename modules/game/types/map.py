@@ -6,22 +6,19 @@ class GameBaseMap:
     strings = []
 
     def Initialize(self, buff:bytes):
-        buff = buff.decode().split("\n")
+        buff = buff.decode().splitlines()
         if len(buff) == 0:
-            print("Error: Invalid map, no lines found")
-            return False
+            raise ValueError("map has no lines")
         
         self.name = buff[0]
         self.strings = buff[1:]
         if len(self.strings) == 0:
-            print("Error: Invalid map, no lines found")
-            return False
+            raise ValueError("map has no grid")
         
         baselen = len(self.strings[0])
         for line in self.strings:
             if len(line) != baselen:
-                print("Error: Invalid map, lines have different lengths")
-                return False
+                raise ValueError("map rows have different lengths")
         return True
 
     def ToMap(self, obj, terr):
@@ -44,9 +41,9 @@ class GameBaseMap:
             for elem in line:
                 tp = ops.get(elem)
                 if tp == None:
-                    print(elem)
-                    print("Error: Invalid map char: " + elem)
-                    return (i,j)
+                    raise ValueError(
+                        f"invalid map character {elem!r} at line {i + 2}, column {j + 1}"
+                    )
                 mps.append(tp.copy())
                 j += 1
             i += 1

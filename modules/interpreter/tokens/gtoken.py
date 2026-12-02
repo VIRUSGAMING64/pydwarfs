@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from modules.interpreter.parser.parserutils import process_op
 from modules.interpreter.statics import *
 
@@ -121,13 +123,13 @@ class Token:
             return NIL
         if isinstance(self.value, int):
             self.type = NUMBER
-            self.value = int(self.value) # type: ignore
+            self.value = int(self.value)
             return NUMBER
         if not isinstance(self.value, str):
             return NIL
         if self.value.isnumeric():
             self.type = NUMBER
-            self.value = int(self.value) # type: ignore
+            self.value = int(self.value)
             return NUMBER
         return NIL
     

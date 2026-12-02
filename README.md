@@ -21,12 +21,15 @@ Motor de simulación inspirado en *Dwarf Fortress* escrito en Python. El proyect
 
 ```text
 pydwarfs/
-├── main.py                # Punto de entrada / Banco de pruebas
+├── run.py                 # Punto de entrada
 ├── requirements.txt       # Dependencias de Python
 ├── gui/                   # Fuentes del servidor y cliente (TS)
 ├── src/                   # Cliente frontend servido (JS)
 ├── modules/               # Lógica del motor y lenguaje
-├── gamedata/              # Datos del juego (terrains, mapas, entidades)
+├── terrains/              # Definiciones de terreno
+├── objects/               # Definiciones de objetos (también se admite objets/)
+├── maps/                  # Mapas
+├── creatures/             # Programas de criaturas
 └── run.sh                 # Script de compilación frontend y ejecución
 ```
 
@@ -43,10 +46,16 @@ Para compilar el frontend desde las fuentes:
 
 ## Ejecución
 
-`main.py` actúa como banco de pruebas. Asegúrese de haber creado los archivos de datos en `gamedata/` y un `codigotest.txt` antes de ejecutar:
+Inicie la interfaz desde la raíz del repositorio:
 
 ```bash
-python main.py
+python run.py
+```
+
+Para avanzar una cantidad fija de ticks sin iniciar servidores, use `--ticks`; `--seed` hace reproducible el orden y las lecturas aleatorias:
+
+```bash
+python run.py --ticks 100 --seed 42
 ```
 
 ## Estado actual

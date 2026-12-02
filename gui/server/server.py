@@ -47,16 +47,27 @@ class WebSockServer:
         x = obj.get("x")
         y=obj.get("y")
         if None in [name, x, y]:
-            raise Exception("un error ahi para despues")
-            #! deuda tecnica
+            raise ValueError("name, x and y are required")
 
+        x = int(x)
+        y = int(y)
+        if not self.game.IsInsideMap(x, y):
+            raise ValueError("position is outside the selected map")
+        if self.game.GetObjectAt(x, y) is not None or self.game.GetEntityAt(x, y) is not None:
+            raise ValueError("position is occupied")
+
+        found = False
         for tmp_c in self.game.Creatures:
             c_name= tmp_c.memory.addrs.get("creature").name 
             if c_name == name:
+                found = True
                 c = tmp_c.copy()
-                c.memory.addrs["x"].value = int(x)
-                c.memory.addrs["y"].value = int(y)
+                c.memory.addrs["x"].value = x
+                c.memory.addrs["y"].value = y
                 self.game.RunningCreatures.append(c)
+                break
+        if not found:
+            raise ValueError(f"unknown creature: {name}")
 
     def Creaturelogs(self):
         logs = self.game.LoadLogs()
@@ -65,7 +76,12 @@ class WebSockServer:
         r_logs = r_logs[:MAX_LOAD_COUNT]
         t_logs = []
         for c,log,isroar in r_logs:
-            data = {"x": c.X().value, "y": c.Y().value, "data": log, "roar": isroar}
+            data = {
+                "x": c.X().value if c is not None else None,
+                "y": c.Y().value if c is not None else None,
+                "data": log,
+                "roar": isroar,
+            }
             t_logs.append(data)
         
         dic = {
@@ -86,9 +102,16 @@ class WebSockServer:
             cursor = max(0, len(logs) - MAX_LOAD_COUNT)
         new_logs = []
         for c, log, isroar in logs[cursor:]:
-            new_logs.append({"x": c.X().value, "y": c.Y().value, "data": log, "roar": isroar})
+            new_logs.append({
+                "x": c.X().value if c is not None else None,
+                "y": c.Y().value if c is not None else None,
+                "data": log,
+                "roar": isroar,
+            })
 
         result = self.game.__dict__()
+        for creature in result["creatures"] + result["runningCreatures"]:
+            creature.pop("ast", None)
         result["isloadlogs"] = False
         result["logs"] = new_logs
         result["logCursor"] = len(logs)
@@ -137,8 +160,7 @@ class WebSockServer:
             return result
         
         except Exception as e:
-            print(e)
-            exit(0)
+            return json.dumps({"error": str(e)})
 class Server:
     app:Flask = None
     def __init__(self, host:str, port:int, path:str):        
